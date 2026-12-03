@@ -13,6 +13,7 @@ namespace Omda.MettlerToledo.Tests.Emulators
         private readonly Dictionary<string, Func<string, string>> _commandHandlers;
         private string _serialNumber = "12345678";
         private string _firmwareVersion = "1.0.0";
+        private string _deviceModel = "XPR205 220.0000 g";
         private double _netWeight = 0.0;
         private double _tareWeight = 0.0;
         private string _units = "kg";
@@ -25,6 +26,7 @@ namespace Omda.MettlerToledo.Tests.Emulators
             {
                 { "I4", HandleReadSerialNumber },
                 { "I3", HandleReadFirmwareRevision },
+                { "I2", HandleReadDeviceModel },
                 { "SI", HandleReadNetWeight },
                 { "TA", HandleReadTareWeight },
                 { "SIX1", HandleReadWeightAndStatus },
@@ -59,6 +61,17 @@ namespace Omda.MettlerToledo.Tests.Emulators
                 throw new ArgumentException("Firmware version cannot be null or empty");
 
             _firmwareVersion = version;
+        }
+
+        /// <summary>
+        /// Set the device model that will be returned by the I2 command
+        /// </summary>
+        public void SetDeviceModel(string model)
+        {
+            if (string.IsNullOrWhiteSpace(model))
+                throw new ArgumentException("Device model cannot be null or empty");
+
+            _deviceModel = model;
         }
 
         /// <summary>
@@ -112,6 +125,11 @@ namespace Omda.MettlerToledo.Tests.Emulators
         private string HandleReadSerialNumber(string command)
         {
             return $"I4 A \"{_serialNumber}\"";
+        }
+
+        private string HandleReadDeviceModel(string command)
+        {
+            return $"I2 A \"{_deviceModel}\"";
         }
 
         private string HandleReadFirmwareRevision(string command)

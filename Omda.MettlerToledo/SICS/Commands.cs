@@ -14,5 +14,6 @@ namespace Omda.MettlerToledo.SICS
         public static readonly string ClearTareCommand = "TAC";
         public static readonly string ReadFirmwareRevision = "I3";
         public static readonly string ReadSerialNumber = "I4";
+        public static readonly string ReadDeviceModel = "I2";
     }
 }

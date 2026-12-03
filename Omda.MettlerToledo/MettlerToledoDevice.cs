@@ -307,6 +307,25 @@ namespace Omda.MettlerToledo
             return new ReadFirmwareRevisionResult(result, response.Version);
         }
 
+        public async Task<ReadDeviceModelResult> ReadDeviceModelAsync(CancellationToken cancellationToken)
+        {
+            lock (_isInitializedLock)
+            {
+                if (_isInitialized == false || _channel == null)
+                {
+                    throw new MettlerToledoException("This Mettler Toledo Device must be Initialized first before any Requests can be Processed");
+                }
+            }
+
+            SICS.ReadDeviceModelRequest request = SICS.ReadDeviceModelRequest.CreateNew(this);
+
+            ProcessMessageResult result = await _channel.ProcessMessageAsync(request.BuildMessage(), ProtocolType.SICS, _timeout, _retries, cancellationToken);
+
+            SICS.ReadDeviceModelResponse response = request.UnpackResponseMessage(result.ResponseMessage);
+
+            return new ReadDeviceModelResult(result, response.Model);
+        }
+
         public async Task<ReadSerialNumberResult> ReadSerialNumberAsync(CancellationToken cancellationToken)
         {
             lock (_isInitializedLock)
