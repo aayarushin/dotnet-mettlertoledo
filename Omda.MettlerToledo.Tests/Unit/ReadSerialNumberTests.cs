@@ -192,6 +192,69 @@ namespace Omda.MettlerToledo.Tests.Unit
 #endif
         }
 
+        [Theory]
+        [InlineData("I4 I\r\n", "I4 I")]
+        [InlineData("I4 L\r\n", "I4 L")]
+        public void ReadSerialNumberResponse_ThrowsDeviceErrorOnI4ErrorCodes(string response, string expectedCode)
+        {
+            // Arrange
+            byte[] responseMessage = Encoding.ASCII.GetBytes(response);
+
+            _services.AddMettlerToledo();
+            _serviceProvider = _services.BuildServiceProvider();
+
+            var deviceFactory = _serviceProvider.GetRequiredService<IMettlerToledoDeviceFactory>();
+            var device = deviceFactory.CreateEthernetDevice(
+                ProtocolType.SICS,
+                "127.0.0.1",
+                8001);
+
+            var request = ReadSerialNumberRequest.CreateNew(device);
+
+            // Act
+#if NETSTANDARD
+            var ex = Assert.Throws<SICSDeviceErrorException>(() => request.UnpackResponseMessage(responseMessage));
+#else
+            var ex = Assert.Throws<SICSDeviceErrorException>(() => request.UnpackResponseMessage(new Memory<byte>(responseMessage)));
+#endif
+
+            // Assert
+            Assert.Equal(expectedCode, ex.ErrorCode);
+            Assert.Contains(expectedCode, ex.Message);
+        }
+
+        [Theory]
+        [InlineData("I4 X \"12345\"\r\n", "I4 X \"12345\"")]
+        [InlineData("I4 A \"SN-123\"\r\n", "I4 A \"SN-123\"")]
+        public void ReadSerialNumberResponse_GenericFormatError_IsNotDeviceErrorAndIncludesMessageDetail(string response, string expectedDetail)
+        {
+            // Arrange
+            byte[] responseMessage = Encoding.ASCII.GetBytes(response);
+
+            _services.AddMettlerToledo();
+            _serviceProvider = _services.BuildServiceProvider();
+
+            var deviceFactory = _serviceProvider.GetRequiredService<IMettlerToledoDeviceFactory>();
+            var device = deviceFactory.CreateEthernetDevice(
+                ProtocolType.SICS,
+                "127.0.0.1",
+                8001);
+
+            var request = ReadSerialNumberRequest.CreateNew(device);
+
+            // Act
+#if NETSTANDARD
+            var ex = Assert.Throws<SICSException>(() => request.UnpackResponseMessage(responseMessage));
+#else
+            var ex = Assert.Throws<SICSException>(() => request.UnpackResponseMessage(new Memory<byte>(responseMessage)));
+#endif
+
+            // Assert
+            Assert.IsNotType<SICSDeviceErrorException>(ex);
+            Assert.Contains("The Read Serial Number Response Message Format was Invalid", ex.Message);
+            Assert.Contains(expectedDetail, ex.Message);
+        }
+
         [Fact]
         public void ReadSerialNumberResponse_ThrowsOnMissingETX()
         {

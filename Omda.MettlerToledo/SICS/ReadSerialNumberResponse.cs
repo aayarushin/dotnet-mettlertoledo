@@ -7,6 +7,8 @@ namespace Omda.MettlerToledo.SICS
     {
         private const string MessageRegex = "^I4 A \"([0-9A-Za-z]+)\"$";
 
+        private const string ErrorRegex = "^\\s*(ES|ET|EL|I4 [IL])\\b";
+
         private string _serialNumber;
 
         public string SerialNumber => _serialNumber;
@@ -43,7 +45,13 @@ namespace Omda.MettlerToledo.SICS
             }
             else
             {
-                throw new SICSException("The Read Serial Number Response Message Format was Invalid");
+                Match errorMatch = Regex.Match(messageDetail, ErrorRegex);
+                if (errorMatch.Success)
+                {
+                    throw new SICSDeviceErrorException($"The device reported an error reading the serial number. Data received:{messageDetail}", errorMatch.Groups[1].Value);
+                }
+
+                throw new SICSException($"The Read Serial Number Response Message Format was Invalid. Data received:{messageDetail}");
             }
 
             _serialNumber = regexSplit[1];
