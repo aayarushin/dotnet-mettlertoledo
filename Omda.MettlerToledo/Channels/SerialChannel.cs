@@ -248,6 +248,21 @@ namespace Omda.MettlerToledo.Channels
                 throw new MettlerToledoException("Failed to Send " + protocol + " Message to Mettler Toledo Serial Device '" + _portName + "' - The Serial Port is not Open");
             }
 
+            // SICS is strictly request/response, so anything already waiting in the input buffer is a leftover reply to an
+            // earlier request (e.g. one that was cancelled or timed out) and would be taken for the answer to this request.
+            try
+            {
+                _serialPort.DiscardInBuffer();
+            }
+            catch (InvalidOperationException)
+            {
+                throw new MettlerToledoException("Failed to Send " + protocol + " Message to Mettler Toledo Serial Device '" + _portName + "' - The Serial Port is not Open");
+            }
+            catch (System.IO.IOException)
+            {
+                // Writing below reports a port that is really gone; a failed discard alone is not fatal.
+            }
+
 #if NETSTANDARD
             byte[] data = message;
 #else
